@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atlas U Nang Buồng Trứng Lành Tính - Phiên Bản Chuyên Sâu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Exo+2:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --primary-color: #3b82f6;
+            --secondary-color: #16a34a;
+            --text-dark: #1f2937;
+            --text-light: #4b5563;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+        }
+        .font-brand {
+            font-family: 'Exo 2', sans-serif;
+        }
+
+        /* Watermark */
+        .watermark {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 10vw;
+            font-weight: 800;
+            color: rgba(128, 128, 128, 0.08);
+            pointer-events: none;
+            z-index: 1000;
+            text-transform: uppercase;
+            font-family: 'Exo 2', sans-serif;
+            white-space: nowrap;
+        }
+
+        /* Flowchart styles */
+        .flowchart-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            animation: fadeInContainer 1s 0.2s forwards;
+        }
+        @keyframes fadeInContainer {
+            to { opacity: 1; }
+        }
+
+        .node {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            position: relative;
+        }
+        .node:hover {
+            transform: translateY(-5px) scale(1.03);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+        }
+        .node.root {
+            background: linear-gradient(135deg, #60a5fa, #3b82f6);
+            color: white;
+            font-weight: 700;
+        }
+        .node.branch {
+            font-weight: 600;
+        }
+        .node.leaf {
+            font-weight: 500;
+        }
+
+        .branch-container {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 4rem;
+            position: relative;
+        }
+
+        .sub-branch {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+        }
+        
+        /* Connecting lines */
+        .branch-container::before {
+            content: '';
+            position: absolute;
+            top: -2rem;
+            left: 50%;
+            width: 2px;
+            height: 2rem;
+            background: #cbd5e1;
+            transform: translateX(-1px);
+        }
+
+        .sub-branch::before {
+            content: '';
+            position: absolute;
+            top: -2rem;
+            left: 50%;
+            height: 2rem;
+            border-left: 2px solid #cbd5e1;
+            transform: translateX(-1px);
+        }
+        
+        .branch-container > .sub-branch:first-child::after,
+        .branch-container > .sub-branch:last-child::after {
+            content: '';
+            position: absolute;
+            top: -2rem;
+            height: 2px;
+            background: #cbd5e1;
+            width: 50%;
+        }
+        .branch-container > .sub-branch:first-child::after { left: 50%; }
+        .branch-container > .sub-branch:last-child::after { right: 50%; }
+
+        .sub-branch .node::before {
+            content: '';
+            position: absolute;
+            top: -2rem;
+            left: 50%;
+            width: 2px;
+            height: 2rem;
+            background: #cbd5e1;
+            transform: translateX(-1px);
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 50;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-container {
+            background: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .modal-container {
+            transform: scale(1);
+        }
+        .modal-header {
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .modal-tab {
+            transition: all 0.2s ease;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+        }
+        .modal-tab.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+        }
+        .modal-content { display: none; }
+        .modal-content.active { display: block; animation: fadeInContent 0.5s; }
+        @keyframes fadeInContent {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .prose ul { list-style-type: none; padding-left: 0; }
+        .prose li { position: relative; padding-left: 1.5rem; margin-bottom: 0.5rem; }
+        .prose li::before { content: '🔹'; position: absolute; left: 0; color: var(--primary-color); }
+        .guideline-box {
+            background-color: #eef2ff;
+            border-left: 4px solid #6366f1;
+            padding: 0.75rem 1rem;
+            margin-top: 1rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    
+    <div class="watermark">TEAMDRCAT</div>
+
+    <div class="container mx-auto px-4 py-12 md:py-20">
+        <!-- Header -->
+        <header class="text-center mb-16">
+            <h1 class="font-brand text-4xl md:text-6xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-teal-500 tracking-tight">
+                Atlas U Nang Buồng Trứng Lành Tính
+            </h1>
+            <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">
+                Khám phá các loại u buồng trứng lành tính qua sơ đồ tương tác trực quan.
+            </p>
+        </header>
+
+        <!-- Interactive Flowchart -->
+        <div class="flowchart-container">
+            <div id="root-node" class="node root text-lg">Khám Phụ Khoa & Siêu Âm</div>
+            <div class="branch-container">
+                <!-- Functional Cysts Branch -->
+                <div class="sub-branch relative">
+                    <div class="node branch text-blue-600 border-blue-500">Nang Cơ Năng</div>
+                    <div id="nang-co-nang-nodes" class="flex flex-col items-center gap-8 mt-8">
+                        <!-- Nodes will be added by JS -->
+                    </div>
+                </div>
+                <!-- Organic Tumors Branch -->
+                <div class="sub-branch relative">
+                    <div class="node branch text-green-600 border-green-500">U Thực Thể</div>
+                    <div id="u-thuc-the-nodes" class="flex flex-col items-center gap-8 mt-8">
+                         <!-- Nodes will be added by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal-overlay">
+        <div class="modal-container">
+            <div class="modal-header p-5 flex justify-between items-center sticky top-0 bg-white z-10">
+                <h2 id="modal-title" class="text-2xl font-bold"></h2>
+                <button id="modal-close" class="text-3xl font-light text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <div class="p-5">
+                <div class="border-b border-gray-200 mb-4 overflow-x-auto">
+                    <nav class="-mb-px flex space-x-6" id="modal-tabs">
+                        <!-- Tabs will be generated by JS -->
+                    </nav>
+                </div>
+                <div id="modal-content-container">
+                    <!-- Content panels will be generated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer class="text-center py-8 mt-12 border-t border-gray-200">
+        <p class="text-gray-600 font-bold">Dữ liệu được biên soạn và tổng hợp bởi TEAMDRCAT dựa trên kiến thức chuẩn Y Hà Nội và các Hướng dẫn Y Khoa cập nhật.</p>
+    </footer>
+
+    <script>
+        const tumorData = [
+            { id: 'follicular', category: 'nang-co-nang', title: 'Nang Bọc Noãn', details: [ 
+                { heading: 'Tổng Quan & Bệnh Sinh', content: '<p>Là loại nang cơ năng phổ biến nhất, hình thành do nang De Graaf không vỡ để phóng noãn vào giữa chu kỳ kinh. Do không có đỉnh LH hoặc đáp ứng không đầy đủ, nang tiếp tục phát triển và tích tụ dịch, đồng thời tiếp tục tiết Estrogen.</p><ul><li>Thường gặp ở tuổi dậy thì và tiền mãn kinh, khi trục hạ đồi-tuyến yên-buồng trứng chưa ổn định.</li><li>Không có tổn thương thực thể về mặt giải phẫu, chỉ là rối loạn chức năng.</li><li>Bản chất tự giới hạn, thường tự thoái triển sau 1-3 chu kỳ kinh.</li></ul>' }, 
+                { heading: 'Triệu Chứng Học', content: '<p>Đa số các trường hợp không gây triệu chứng và được phát hiện tình cờ. Khi có triệu chứng, thường là:</p><ul><li><strong>Rối loạn kinh nguyệt:</strong> Do Estrogen được tiết kéo dài mà không có Progesterone đối kháng, gây ra trễ kinh, sau đó là rong kinh, rong huyết.</li><li><strong>Đau tức hạ vị:</strong> Cảm giác tức nặng, âm ỉ một bên hố chậu do nang căng giãn vỏ buồng trứng.</li><li><strong>Đau cấp tính:</strong> Hiếm gặp, xảy ra khi nang vỡ (gây đau giữa chu kỳ - Mittelschmerz) hoặc xoắn.</li></ul>' }, 
+                { heading: 'Chẩn Đoán Hình Ảnh', content: '<p>Siêu âm là công cụ chẩn đoán chính:</p><ul><li><strong>Hình ảnh kinh điển:</strong> Nang đơn giản (simple cyst), đơn thùy, echo trống hoàn toàn, thành mỏng, bờ trơn láng, không có vách, chồi hay thành phần đặc.</li><li><strong>Doppler màu:</strong> Không có tín hiệu tưới máu bên trong nang.</li><li><strong>Phân loại O-RADS:</strong> Thường là O-RADS 1 (nếu ≤3cm) hoặc O-RADS 2 (nếu >3cm, <10cm), nguy cơ ác tính gần như bằng 0.</li></ul><div class="guideline-box"><strong>Theo IOTA Simple Rules:</strong> Một nang đơn thùy, echo trống, bờ trơn láng là một "B-feature" (Benign feature), dấu hiệu mạnh của một tổn thương lành tính.</div>' },
+                { heading: 'Biến Chứng & Xử Trí', content: '<p><strong>Biến chứng (hiếm gặp):</strong> Xoắn, xuất huyết trong nang, vỡ nang.</p><p><strong>Xử trí:</strong></p><ul><li><strong>Bảo tồn & Theo dõi:</strong> Là phương pháp chủ đạo. Đa số không cần theo dõi nếu điển hình và nhỏ.</li><li><strong>Siêu âm kiểm tra lại:</strong> Chỉ cần thiết cho các nang lớn hoặc hình ảnh không điển hình để xác nhận sự thoái triển.</li><li><strong>Phẫu thuật:</strong> Chỉ dành cho biến chứng cấp (xoắn), hoặc nang tồn tại dai dẳng với kích thước rất lớn (> 7-10 cm) để loại trừ u thực thể.</li></ul><div class="guideline-box"><strong>Theo ACOG Guideline:</strong> Ở phụ nữ tiền mãn kinh, nang đơn giản < 5cm không cần theo dõi. Nang 5-7cm cần theo dõi hàng năm. Nang > 7cm cần xem xét thêm MRI hoặc phẫu thuật.</div>' } 
+            ]},
+            { id: 'corpus-luteum', category: 'nang-co-nang', title: 'Nang Hoàng Thể', details: [ 
+                { heading: 'Tổng Quan & Bệnh Sinh', content: '<p>Hình thành từ hoàng thể sau phóng noãn, là cấu trúc giàu mạch máu nhất trong cơ thể. Khi hoàng thể tồn tại dai dẳng (>14 ngày) và tích tụ dịch hoặc máu, nó trở thành nang hoàng thể.</p><ul><li><strong>Hoàng thể tồn tại (Hội chứng Halban):</strong> Do hoàng thể không thoái triển, tiếp tục tiết Progesterone, gây ra triệu chứng lâm sàng.</li><li><strong>Nang hoàng thể thai kỳ:</strong> Được hCG duy trì trong 10-12 tuần đầu thai kỳ để sản xuất Progesterone. Đây là một cấu trúc sinh lý cần thiết.</li></ul>' }, 
+                { heading: 'Triệu Chứng Học', content: '<p>Thường gây triệu chứng và dễ bị chẩn đoán nhầm nhất với chửa ngoài tử cung:</p><ul><li><strong>Bộ ba kinh điển:</strong> Trễ kinh, đau hạ vị một bên, ra máu âm đạo bất thường.</li><li>Nếu vỡ, gây đau bụng cấp, dữ dội và có thể có dấu hiệu của hội chứng chảy máu trong ổ bụng.</li></ul>' }, 
+                { heading: 'Chẩn Đoán Hình Ảnh', content: '<p>Siêu âm có hình ảnh đặc trưng:</p><ul><li><strong>Hình ảnh:</strong> Khối dạng nang, thành dày, có thể không đều. Dịch bên trong có thể echo trống, lợn cợn hoặc dạng lưới (nếu xuất huyết).</li><li><strong>Doppler màu:</strong> Hình ảnh <strong>"vòng lửa" (ring of fire)</strong> rất điển hình, do tăng sinh mạch máu dày đặc ở ngoại vi. Tuy nhiên, dấu hiệu này không đặc hiệu và cũng có thể thấy trong chửa ngoài tử cung.</li><li><strong>Xét nghiệm then chốt:</strong> β-hCG âm tính giúp loại trừ chửa ngoài tử cung.</li></ul>' },
+                { heading: 'Biến Chứng & Xử Trí', content: '<p><strong>Biến chứng:</strong></p><ul><li><strong>Vỡ nang gây xuất huyết nội:</strong> Là biến chứng nguy hiểm nhất và phổ biến nhất, một cấp cứu phụ khoa.</li><li><strong>Xoắn:</strong> Ít gặp hơn vỡ.</li></ul><p><strong>Xử trí:</strong></p><ul><li><strong>Không biến chứng, huyết động ổn:</strong> Điều trị bảo tồn, theo dõi, dùng thuốc giảm đau. Nang sẽ tự thoái triển.</li><li><strong>Vỡ nang gây xuất huyết nội:</strong> Hồi sức tích cực và phẫu thuật nội soi cấp cứu để cầm máu, cố gắng bảo tồn buồng trứng.</li></ul><div class="guideline-box"><strong>Theo ACOG:</strong> Bệnh nhân huyết động ổn định nghi ngờ nang xuất huyết vỡ có thể được quản lý bảo tồn một cách an toàn. Phẫu thuật được chỉ định khi có bằng chứng mất máu liên tục hoặc huyết động không ổn định.</div>' } 
+            ]},
+            { id: 'theca-lutein', category: 'nang-co-nang', title: 'Nang Hoàng Tuyến', details: [ 
+                { heading: 'Tổng Quan & Bệnh Sinh', content: '<p>Là các nang cơ năng hình thành do sự kích thích quá mức của các tế bào vỏ (theca cells) bởi nồng độ <strong>hCG rất cao</strong> (thường > 100,000 mIU/mL).</p><ul><li>Nguyên nhân kinh điển: <strong>Bệnh lý tế bào nuôi</strong> (chửa trứng, choriocarcinoma), <strong>đa thai</strong>, hoặc <strong>điều trị vô sinh</strong> bằng các thuốc gây phóng noãn (hCG).</li><li>Luôn luôn xuất hiện ở cả hai buồng trứng.</li></ul>' }, 
+                { heading: 'Triệu Chứng Học', content: '<p>Thường không gây triệu chứng và được phát hiện khi siêu âm vì một lý do khác. Có thể gây cảm giác căng tức, nặng vùng bụng dưới do kích thước buồng trứng quá lớn.</p>' }, 
+                { heading: 'Chẩn Đoán Hình Ảnh', content: '<p>Hình ảnh siêu âm rất đặc trưng và thường đủ để chẩn đoán:</p><ul><li><strong>Dấu hiệu then chốt:</strong> Cả <strong>hai buồng trứng đều rất to</strong>, đối xứng, có thể đạt >10-15cm.</li><li><strong>Cấu trúc:</strong> Mỗi buồng trứng chứa nhiều nang nhỏ, kích thước thay đổi, vỏ mỏng, ngăn cách bởi các vách mỏng, tạo hình ảnh "tổ ong" hoặc "bánh xà phòng".</li></ul>' },
+                { heading: 'Biến Chứng & Xử Trí', content: '<p><strong>Biến chứng (hiếm):</strong> Xoắn buồng trứng (do quá to và nặng), xuất huyết.</p><p><strong>Xử trí:</strong></p><ul><li><strong>Nguyên tắc vàng: Không can thiệp phẫu thuật vào nang.</strong></li><li>Điều trị triệt để nguyên nhân gốc gây tăng hCG (ví dụ: hút nạo thai trứng).</li><li>Các nang hoàng tuyến sẽ <strong>tự thoái triển hoàn toàn</strong> sau vài tuần đến vài tháng khi nồng độ hCG trở về bình thường.</li></ul><div class="guideline-box"><strong>Quan điểm chung:</strong> Phẫu thuật (chọc hút hoặc cắt nang) bị chống chỉ định do nguy cơ chảy máu cao và không cần thiết, trừ khi có biến chứng xoắn không thể tự tháo.</div>' } 
+            ]},
+            { id: 'serous', category: 'u-thuc-the', title: 'U Nang Nước', details: [ 
+                { heading: 'Tổng Quan & Bệnh Sinh', content: '<p>Là loại u buồng trứng lành tính có nguồn gốc biểu mô <strong>phổ biến nhất</strong>, chiếm khoảng 25% các khối u buồng trứng lành tính.</p><ul><li>Phát sinh từ lớp biểu mô bề mặt của buồng trứng, có cấu trúc vi thể giống với biểu mô của vòi tử cung.</li><li>Thường gặp ở phụ nữ trong độ tuổi từ 30-50.</li><li>Có thể xuất hiện ở cả hai bên buồng trứng trong khoảng 15-20% trường hợp.</li></ul>' }, 
+                { heading: 'Triệu Chứng Học', content: '<p>Thường phát triển âm thầm và không gây triệu chứng cho đến khi đạt kích thước lớn, gây ra các triệu chứng do chèn ép cơ học như cảm giác tức nặng, đầy bụng, tăng kích thước vòng bụng, tiểu rắt, táo bón.</p>' }, 
+                { heading: 'Chẩn Đoán Hình Ảnh', content: '<p>Siêu âm thường cho hình ảnh rất điển hình:</p><ul><li><strong>Hình ảnh kinh điển:</strong> Khối u dạng nang <strong>đơn thùy</strong> (unilocular), thành mỏng, đều, bờ trơn láng, chứa dịch <strong>echo trống</strong> hoàn toàn.</li><li>Theo <strong>IOTA Simple Rules</strong>, đây là một "B-feature", dấu hiệu mạnh của một tổn thương lành tính.</li><li>Được xếp vào nhóm <strong>O-RADS 2</strong> (nguy cơ ác tính <1%) nếu >3cm.</li></ul>' },
+                { heading: 'Biến Chứng & Xử Trí', content: '<p><strong>Biến chứng:</strong> Xoắn, vỡ nang, ung thư hóa (rất thấp).</p><p><strong>Xử trí:</strong> Phẫu thuật là phương pháp điều trị chính.</p><ul><li><strong>Phụ nữ trẻ, còn nhu cầu sinh sản:</strong> Ưu tiên phẫu thuật nội soi bóc u nang (laparoscopic cystectomy) để bảo tồn mô buồng trứng lành.</li><li><strong>Phụ nữ lớn tuổi, đã đủ con:</strong> Cân nhắc phẫu thuật nội soi cắt phần phụ bên bệnh (laparoscopic salpingo-oophorectomy).</li></ul><div class="guideline-box"><strong>Theo RCOG Green-top Guideline:</strong> Phẫu thuật nội soi được coi là tiêu chuẩn vàng để xử trí các khối u buồng trứng nghi ngờ lành tính.</div>' } 
+            ]},
+            { id: 'mucinous', category: 'u-thuc-the', title: 'U Nang Nhầy', details: [ 
+                { heading: 'Tổng Quan & Bệnh Sinh', content: '<p>Là u biểu mô lành tính, đứng thứ hai về tần suất. Nguồn gốc từ biểu mô bề mặt buồng trứng, có cấu trúc giống biểu mô của cổ trong tử cung hoặc ruột.</p><ul><li><strong>Đặc điểm nổi bật:</strong> Có khả năng phát triển đến <strong>kích thước khổng lồ</strong>.</li><li>Khoảng 5% các trường hợp xuất hiện ở cả hai bên.</li><li>Cần cảnh giác với khả năng u buồng trứng là di căn từ một khối u nhầy nguyên phát ở đường tiêu hóa (đặc biệt là ruột thừa).</li></ul>' }, 
+                { heading: 'Triệu Chứng Học', content: '<p>Triệu chứng chính liên quan đến kích thước rất lớn của khối u, gây tăng vòng bụng và chèn ép các cơ quan nội tạng.</p>' }, 
+                { heading: 'Chẩn Đoán Hình Ảnh', content: '<p>Siêu âm có hình ảnh đặc trưng:</p><ul><li><strong>Hình ảnh kinh điển:</strong> Khối u dạng nang <strong>đa thùy (multiloculated)</strong>, được chia thành nhiều ngăn bởi các vách mỏng.</li><li><strong>Dịch trong nang:</strong> Thường có <strong>hồi âm lợn cợn, độ hồi âm thấp</strong>, do chứa dịch nhầy đặc.</li><li>Theo <strong>O-RADS</strong>, một nang đa thùy, bờ trơn láng, kích thước <10cm được xếp vào nhóm 3 (nguy cơ thấp).</li></ul>' },
+                { heading: 'Biến Chứng & Xử Trí', content: '<p><strong>Biến chứng:</strong> Xoắn, vỡ, xuất huyết. Biến chứng đặc biệt là <strong>U nhầy giả phúc mạc (Pseudomyxoma Peritonei)</strong> nếu u vỡ.</p><p><strong>Xử trí:</strong></p><ul><li><strong>Phẫu thuật là phương pháp điều trị chính.</strong> Nguyên tắc quan trọng nhất là <strong>tránh làm vỡ u</strong>.</li><li>Thường ưu tiên <strong>cắt phần phụ</strong> hơn là bóc u do nguy cơ tái phát tại chỗ cao.</li></ul><div class="guideline-box"><strong>Theo các guideline về ung thư phụ khoa:</strong> Trong lúc mổ u nang nhầy, việc kiểm tra kỹ ruột thừa và cân nhắc cắt ruột thừa dự phòng là một bước thực hành được khuyến nghị để loại trừ tổn thương nguyên phát.</div>' } 
+            ]},
+            { id: 'dermoid', category: 'u-thuc-the', title: 'U Nang Bì', details: [ 
+                { heading: 'Tổng Quan & Bệnh Sinh', content: '<p>Là loại u tế bào mầm lành tính <strong>phổ biến nhất</strong>, còn gọi là u quái trưởng thành (Mature Cystic Teratoma). Phát sinh từ các tế bào mầm nguyên thủy có khả năng biệt hóa thành các loại mô trưởng thành từ cả 3 lá phôi.</p><ul><li><strong>Thành phần:</strong> Chứa tóc, da, tuyến bã, răng, xương, sụn, mỡ, và đôi khi cả mô tuyến giáp (struma ovarii).</li><li><strong>Dịch tễ:</strong> Thường gặp nhất ở phụ nữ trẻ trong độ tuổi sinh sản (<30 tuổi). Tỷ lệ hai bên là 15-20%.</li></ul>' }, 
+                { heading: 'Triệu Chứng Học', content: '<p>Đa số không có triệu chứng. Khi có, thường là đau tức âm ỉ do căng giãn hoặc các cơn xoắn bán cấp. Đau bụng cấp dữ dội khi xảy ra biến chứng xoắn.</p>' }, 
+                { heading: 'Chẩn Đoán Hình Ảnh', content: '<p>Siêu âm có nhiều dấu hiệu đặc trưng và thường rất điển hình:</p><ul><li><strong>Nút Rokitansky (Dermoid plug):</strong> Nốt đặc, tăng âm, bám vào thành nang.</li><li><strong>Bóng lưng (Acoustic shadowing):</strong> Do răng, xương.</li><li><strong>Dấu hiệu "tip of the iceberg":</strong> Vùng tăng âm che khuất phần sau của khối u.</li><li>Các đường và chấm tăng âm (hình ảnh tóc).</li></ul><div class="guideline-box"><strong>Theo IOTA:</strong> Sự hiện diện của một vùng tăng âm có bóng lưng trong khối u là một "B-feature", dấu hiệu mạnh của tổn thương lành tính (thường là u nang bì hoặc u sợi).</div>' },
+                { heading: 'Biến Chứng & Xử Trí', content: '<p><strong>Biến chứng:</strong></p><ul><li><strong>Xoắn buồng trứng:</strong> Là biến chứng <strong>thường gặp nhất</strong>.</li><li><strong>Vỡ nang (hiếm):</strong> Gây viêm phúc mạc hóa học.</li><li><strong>Ung thư hóa (rất hiếm, <2%):</strong> Thường thành ung thư biểu mô tế bào vảy, chủ yếu ở phụ nữ lớn tuổi.</li></ul><p><strong>Xử trí:</strong></p><ul><li><strong>Phẫu thuật nội soi bóc u nang (laparoscopic cystectomy)</strong> là tiêu chuẩn vàng, đặc biệt ở phụ nữ trẻ để bảo tồn chức năng sinh sản.</li><li>Luôn phải kiểm tra buồng trứng đối bên trong lúc mổ.</li></ul>' } 
+            ]},
+            { id: 'endometrioma', category: 'u-thuc-the', title: 'U Lạc Nội Mạc Tử Cung', details: [ 
+                { heading: 'Tổng Quan & Bệnh Sinh', content: '<p>Là một dạng của bệnh lạc nội mạc tử cung, hình thành khi mô nội mạc tử cung lạc chỗ tại buồng trứng, gây chảy máu theo chu kỳ và tạo thành nang chứa máu cũ, được gọi là <strong>"nang sô-cô-la" (chocolate cyst)</strong>.</p><ul><li>Là một bệnh lý phụ thuộc Estrogen, thường đi kèm với các tổn thương lạc nội mạc tử cung ở các vị trí khác, gây ra tình trạng viêm dính mạn tính.</li></ul>' }, 
+                { heading: 'Triệu Chứng Học', content: '<p>Triệu chứng rất đa dạng:</p><ul><li><strong>Đau:</strong> Đau bụng kinh ngày càng nặng (dysmenorrhea), đau vùng chậu mạn tính, giao hợp đau sâu (dyspareunia).</li><li><strong>Vô sinh:</strong> Là một triệu chứng thường gặp.</li><li>Một số bệnh nhân có thể hoàn toàn không có triệu chứng.</li></ul>' }, 
+                { heading: 'Chẩn Đoán Hình Ảnh', content: '<p>Siêu âm qua ngã âm đạo là phương pháp chẩn đoán hình ảnh hàng đầu.</p><ul><li><strong>Hình ảnh kinh điển:</strong> Nang đơn thùy, chứa dịch có <strong>hồi âm dạng "kính mờ" (ground-glass appearance)</strong>, đồng nhất, echo kém.</li><li>Thường không có vách ngăn hay chồi thực sự.</li><li>Thường nằm ở vị trí thấp và gây dính với tử cung hoặc các tạng lân cận.</li></ul>' },
+                { heading: 'Biến Chứng & Xử Trí', content: '<p><strong>Biến chứng:</strong> Gây dính, làm suy giảm dự trữ buồng trứng, vỡ nang, nguy cơ biến đổi ác tính (hiếm).</p><p><strong>Xử trí:</strong> Cá thể hóa dựa trên triệu chứng và mong muốn có con.</p><ul><li><strong>Điều trị nội khoa (dùng hormone):</strong> Là lựa chọn đầu tay để kiểm soát triệu chứng đau.</li><li><strong>Phẫu thuật nội soi bóc vỏ nang:</strong> Được chỉ định cho các nang lớn (>4-5cm), gây đau nặng, hoặc ở bệnh nhân vô sinh.</li></ul><div class="guideline-box"><strong>Theo ESHRE Guideline:</strong> Đối với bệnh nhân vô sinh có endometrioma > 3cm, phẫu thuật bóc nang có thể được xem xét để cải thiện khả năng thụ thai tự nhiên. Tuy nhiên, ở bệnh nhân có dự trữ buồng trứng thấp hoặc tái phát, IVF thường được ưu tiên hơn phẫu thuật.</div>' } 
+            ]},
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const functionalNodesContainer = document.getElementById('nang-co-nang-nodes');
+            const organicNodesContainer = document.getElementById('u-thuc-the-nodes');
+            const modal = document.getElementById('modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalTabs = document.getElementById('modal-tabs');
+            const modalContentContainer = document.getElementById('modal-content-container');
+            const modalClose = document.getElementById('modal-close');
+
+            // Create flowchart nodes
+            tumorData.forEach(tumor => {
+                const node = document.createElement('div');
+                node.className = 'node leaf';
+                node.textContent = tumor.title;
+                node.dataset.id = tumor.id;
+
+                if (tumor.category === 'nang-co-nang') {
+                    functionalNodesContainer.appendChild(node);
+                } else {
+                    organicNodesContainer.appendChild(node);
+                }
+            });
+
+            // Modal logic
+            function openModal(tumor) {
+                modalTitle.textContent = tumor.title;
+                
+                modalTabs.innerHTML = '';
+                modalContentContainer.innerHTML = '';
+
+                tumor.details.forEach((detail, index) => {
+                    const tab = document.createElement('button');
+                    tab.className = 'modal-tab py-2 px-1 font-semibold text-gray-500 hover:text-blue-600';
+                    if (index === 0) tab.classList.add('active');
+                    tab.textContent = detail.heading;
+                    tab.dataset.target = `content-${index}`;
+                    modalTabs.appendChild(tab);
+
+                    const content = document.createElement('div');
+                    content.id = `content-${index}`;
+                    content.className = 'modal-content';
+                    if (index === 0) content.classList.add('active');
+                    content.innerHTML = `<div class="prose max-w-none text-base leading-relaxed">${detail.content}</div>`;
+                    modalContentContainer.appendChild(content);
+                });
+                
+                modal.classList.add('active');
+            }
+
+            document.querySelectorAll('.node.leaf').forEach(node => {
+                node.addEventListener('click', () => {
+                    const tumorId = node.dataset.id;
+                    const tumor = tumorData.find(t => t.id === tumorId);
+                    if (tumor) {
+                        openModal(tumor);
+                    }
+                });
+            });
+
+            modalTabs.addEventListener('click', (e) => {
+                if (e.target.tagName === 'BUTTON') {
+                    document.querySelectorAll('.modal-tab').forEach(tab => tab.classList.remove('active'));
+                    document.querySelectorAll('.modal-content').forEach(content => content.classList.remove('active'));
+                    e.target.classList.add('active');
+                    document.getElementById(e.target.dataset.target).classList.add('active');
+                }
+            });
+
+            modalClose.addEventListener('click', () => modal.classList.remove('active'));
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
